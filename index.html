@@ -63,7 +63,7 @@ button.main:active{transform:scale(.98);filter:brightness(1.08)}
 <div id="overlay">
  <div class="card">
   <div class="hero-art" aria-hidden="true">
-   <svg viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+   <svg viewBox="0 0 220 160" fill="none" xmlns="http://w3.org">
     <path d="M24 113C24 75 59 45 98 53C136 61 145 103 115 119C87 134 58 111 69 88C80 65 118 72 132 91C147 111 171 115 190 91" stroke="#55F2DF" stroke-width="18" stroke-linecap="round"/>
     <path d="M24 113C24 75 59 45 98 53C136 61 145 103 115 119C87 134 58 111 69 88C80 65 118 72 132 91C147 111 171 115 190 91" stroke="#C6FFF5" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>
     <circle cx="190" cy="91" r="17" fill="#55F2DF"/><circle cx="196" cy="85" r="3.5" fill="#06202A"/><circle cx="184" cy="85" r="3.5" fill="#06202A"/>
@@ -90,6 +90,7 @@ let W=0,H=0,dpr=1,world=2600,food=[],snakes=[],player=null,running=false,paused=
 bestEl.textContent=best;
 const colors=['#55f2df','#ff6b8a','#ffd166','#9b8cff','#7ee081','#ff9f43','#57a5ff','#f47bff','#c4f06a'];
 const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const snakeRadius=s=>Math.min(24,Math.max(7.2,7.7+Math.max(0,s.length-30)*0.032));
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
 function makeSnake(x,y,color,isPlayer=false,name='BOT'){
@@ -101,25 +102,22 @@ function addFood(x=rand(80,world-80),y=rand(80,world-80),n=1){for(let i=0;i<n;i+
 function reset(){food=[];snakes=[];for(let i=0;i<850;i++)addFood();player=makeSnake(world/2,world/2,colors[0],true,'YOU');snakes.push(player);for(let i=0;i<8;i++){let s=makeSnake(rand(200,world-200),rand(200,world-200),colors[i+1],false,['PIXEL','NOODLE','VEX','MISO','ZIGGY','BYTE','COMET','BUBBLE'][i]);snakes.push(s)}cam.x=player.x;cam.y=player.y;dead=false}
 function steer(s,dt){
  if(s.isPlayer){
-  // Direction comes only from the on-screen joystick.
   if(joyState.active&&Math.hypot(joyState.x,joyState.y)>.12)s.targetA=Math.atan2(joyState.y,joyState.x);
  }else{
-  s.think-=dt;
-  if(s.think<=0){
-   s.think=rand(.28,.75);let nearest=null,nd=620;
-   for(const f of food){let d=Math.hypot(f.x-s.x,f.y-s.y);if(d<nd){nd=d;nearest=f}}
-   if(nearest)s.targetA=Math.atan2(nearest.y-s.y,nearest.x-s.x)+rand(-.28,.28);
-   // Bots steer away from nearby snakes and back toward the arena center.
-   for(const other of snakes){if(other===s||!other.alive)continue;let d=Math.hypot(other.x-s.x,other.y-s.y);if(d<155)s.targetA=Math.atan2(s.y-other.y,s.x-other.x)+rand(-.2,.2)}
-   if(s.x<120||s.x>world-120||s.y<120||s.y>world-120)s.targetA=Math.atan2(world/2-s.y,world/2-s.x);
-  }
- }
- // Frame-rate-independent smooth turning; player reacts more quickly to sharp turns.
- let turn=angleDiff(s.a,s.targetA),maxTurn=(s.isPlayer?6.8:4.8)*dt;
- s.a+=Math.max(-maxTurn,Math.min(maxTurn,turn));
+s.think-=dt;
+if(s.think<=0){
+s.think=rand(.28,.75);let nearest=null,nd=620;
+for(const f of food){let d=Math.hypot(f.x-s.x,f.y-s.y);if(d<nd){nd=d;nearest=f}}
+if(nearest)s.targetA=Math.atan2(nearest.y-s.y,nearest.x-s.x)+rand(-.28,.28);
+for(const other of snakes){if(other===s||!other.alive)continue;let d=Math.hypot(other.x-s.x,other.y-s.y);if(d<155+snakeRadius(other))s.targetA=Math.atan2(s.y-other.y,s.x-other.x)+rand(-.2,.2)}
+if(s.x<120||s.x>world-120||s.y<120||s.y>world-120)s.targetA=Math.atan2(world/2-s.y,world/2-s.x);
+}
+}
+let turn=angleDiff(s.a,s.targetA),maxTurn=(s.isPlayer?6.8:4.8)dt;
+s.a+=Math.max(-maxTurn,Math.min(maxTurn,turn));
 }
 const joyState={x:0,y:0,active:false};let joyPointer=null;
-function moveJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}joyState.x=dx/max;joyState.y=dy/max;joyKnob.style.transform=`translate(${dx}px,${dy}px)`}
+function moveJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,len=Math.hypot(dx,dy);if(len>max){dx=dx/lenmax;dy=dy/lenmax}joyState.x=dx/max;joyState.y=dy/max;joyKnob.style.transform=translate(${dx}px,${dy}px)}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joyState.active=true;joy.setPointerCapture(e.pointerId);moveJoy(e)});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e)});
 function releaseJoy(e){if(joyPointer!==null&&(e.pointerId===undefined||e.pointerId===joyPointer)){joyPointer=null;joyState.active=false;joyState.x=joyState.y=0;joyKnob.style.transform='translate(0,0)'}}
@@ -128,37 +126,35 @@ boostBtn.addEventListener('pointerdown',e=>{e.preventDefault();boost=true});addE
 addEventListener('keydown',e=>{if(e.code==='Space'){boost=true;e.preventDefault()}if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>{if(e.code==='Space')boost=false});
 function burst(s){for(let i=0;i<Math.min(45,Math.floor(s.length/2));i++)addFood(s.x+rand(-100,100),s.y+rand(-100,100));s.alive=false;if(!s.isPlayer)s.respawnAt=performance.now()+3200}
 function update(dt){
- for(const s of snakes){if(!s.alive&&!s.isPlayer&&s.respawnAt&&performance.now()>s.respawnAt){let fresh=makeSnake(rand(220,world-220),rand(220,world-220),s.color,false,s.name);Object.assign(s,fresh)}if(!s.alive)continue;steer(s,dt);let fast=s.isPlayer?boost:s.boosting;let sp=s.speed*(fast?1.55:1);if(fast&&s.length>12&&Math.random()<.18){s.length-=.04;if(s.body.length>8&&Math.random()<.25){let tail=s.body[s.body.length-1];addFood(tail.x,tail.y,1)}}
- s.x+=Math.cos(s.a)*sp*dt*60;s.y+=Math.sin(s.a)*sp*dt*60;
- s.x=Math.max(22,Math.min(world-22,s.x));s.y=Math.max(22,Math.min(world-22,s.y));
- s.body.unshift({x:s.x,y:s.y});while(s.body.length>s.length)s.body.pop();
- // collect nearby food
- for(let i=food.length-1;i>=0;i--){let f=food[i];if(Math.hypot(f.x-s.x,f.y-s.y)<13){food.splice(i,1);s.length+=1.6;s.score+=1}}
- }
- // collision: a snake can cross its own body, but collides with every other snake
- for(const s of snakes){if(!s.alive)continue;let hit=false;
-  for(const o of snakes){if(o===s||!o.alive)continue;for(let j=3;j<o.body.length;j+=2){let p=o.body[j];if(Math.hypot(p.x-s.x,p.y-s.y)<10){hit=true;break}}if(hit)break}
-  if(hit){burst(s);if(s.isPlayer){dead=true;running=false;best=Math.max(best,Math.floor(s.length));localStorage.setItem('neonSerpentsBest',best);bestEl.textContent=best;message.innerHTML=`You grew to <b>${Math.floor(s.length)}</b> length. The arena is still hungry.<br>Best: <b>${best}</b>`;startBtn.textContent='PLAY AGAIN';overlay.style.display='grid'}}
- }
- // keep arena populated
- while(food.length<850)addFood();
- scoreEl.textContent=Math.floor(player.length);
- let alive=snakes.filter(s=>s.alive).sort((a,b)=>b.length-a.length).slice(0,5);
- ranksEl.innerHTML=alive.map((s,i)=>`<div class="rank ${s.isPlayer?'me':''}"><span>${i+1}. ${s.isPlayer?'YOU':s.name}</span><b>${Math.floor(s.length)}</b></div>`).join('');
+for(const s of snakes){if(!s.alive&&!s.isPlayer&&s.respawnAt&&performance.now()>s.respawnAt){let fresh=makeSnake(rand(220,world-220),rand(220,world-220),s.color,false,s.name);Object.assign(s,fresh)}if(!s.alive)continue;steer(s,dt);let fast=s.isPlayer?boost:s.boosting;let sp=s.speed(fast?1.55:1);if(fast&&s.length>12&&Math.random()<.18){s.length-=.04;if(s.body.length>8&&Math.random()<.25){let tail=s.body[s.body.length-1];addFood(tail.x,tail.y,1)}}
+let pad=snakeRadius(s)+14;
+s.x+=Math.cos(s.a)spdt60;s.y+=Math.sin(s.a)spdt60;
+s.x=Math.max(pad,Math.min(world-pad,s.x));s.y=Math.max(pad,Math.min(world-pad,s.y));
+s.body.unshift({x:s.x,y:s.y});while(s.body.length>s.length)s.body.pop();
+let eatRange=snakeRadius(s)+5.3;
+for(let i=food.length-1;i>=0;i--){let f=food[i];if(Math.hypot(f.x-s.x,f.y-s.y)<eatRange){food.splice(i,1);s.length+=1.6;s.score+=1}}
+}
+for(const s of snakes){if(!s.alive)continue;let hit=false,sr=snakeRadius(s);
+for(const o of snakes){if(o===s||!o.alive)continue;let hitDist=(sr+snakeRadius(o))0.65;for(let j=3;j<o.body.length;j+=2){let p=o.body[j];if(Math.hypot(p.x-s.x,p.y-s.y)<hitDist){hit=true;break}}if(hit)break}
+if(hit){burst(s);if(s.isPlayer){dead=true;running=false;best=Math.max(best,Math.floor(s.length));localStorage.setItem('neonSerpentsBest',best);bestEl.textContent=best;message.innerHTML=You grew to <b>${Math.floor(s.length)}</b> length. The arena is still hungry.<br>Best: <b>${best}</b>;startBtn.textContent='PLAY AGAIN';overlay.style.display='grid'}}
+}
+while(food.length<850)addFood();
+scoreEl.textContent=Math.floor(player.length);
+let alive=snakes.filter(s=>s.alive).sort((a,b)=>b.length-a.length).slice(0,5);
+ranksEl.innerHTML=alive.map((s,i)=><div class="rank ${s.isPlayer?'me':''}"><span>${i+1}. ${s.isPlayer?'YOU':s.name}</span><b>${Math.floor(s.length)}</b></div>).join('');
 }
 function draw(){
- ctx.clearRect(0,0,W,H);let scale=Math.min(1.15,Math.max(.75,Math.min(W,H)/650));let cx=player?player.x:world/2,cy=player?player.y:world/2;
- cam.x+=(cx-cam.x)*.12;cam.y+=(cy-cam.y)*.12;
- ctx.save();ctx.translate(W/2-cam.x*scale,H/2-cam.y*scale);ctx.scale(scale,scale);
- // arena background and grid
- ctx.fillStyle='#081923';ctx.fillRect(0,0,world,world);
- ctx.strokeStyle='#183642';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=world;x+=80){ctx.moveTo(x,0);ctx.lineTo(x,world)}for(let y=0;y<=world;y+=80){ctx.moveTo(0,y);ctx.lineTo(world,y)}ctx.stroke();
- ctx.strokeStyle='#55f2df88';ctx.lineWidth=8;ctx.strokeRect(0,0,world,world);
- for(const f of food){ctx.globalAlpha=.9;ctx.shadowBlur=10;ctx.shadowColor=f.c;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;ctx.globalAlpha=1;
- for(const s of snakes){if(!s.alive)continue;for(let i=s.body.length-1;i>=0;i--){let p=s.body[i],r=7.7*(1-i/s.body.length*.18);ctx.fillStyle=s.color;ctx.shadowBlur=i<5?12:0;ctx.shadowColor=s.color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;
-  ctx.fillStyle='#07131b';ctx.beginPath();ctx.arc(s.x+Math.cos(s.a-.45)*4- Math.sin(s.a)*2,s.y+Math.sin(s.a-.45)*4+Math.cos(s.a)*2,2,0,7);ctx.arc(s.x+Math.cos(s.a+.45)*4+Math.sin(s.a)*2,s.y+Math.sin(s.a+.45)*4-Math.cos(s.a)*2,2,0,7);ctx.fill();
- }
- ctx.restore();
+ctx.clearRect(0,0,W,H);let scale=Math.min(1.15,Math.max(.75,Math.min(W,H)/650));let cx=player?player.x:world/2,cy=player?player.y:world/2;
+cam.x+=(cx-cam.x).12;cam.y+=(cy-cam.y).12;
+ctx.save();ctx.translate(W/2-cam.xscale,H/2-cam.yscale);ctx.scale(scale,scale);
+ctx.fillStyle='#081923';ctx.fillRect(0,0,world,world);
+ctx.strokeStyle='#183642';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=world;x+=80){ctx.moveTo(x,0);ctx.lineTo(x,world)}for(let y=0;y<=world;y+=80){ctx.moveTo(0,y);ctx.lineTo(world,y)}ctx.stroke();
+ctx.strokeStyle='#55f2df88';ctx.lineWidth=8;ctx.strokeRect(0,0,world,world);
+for(const f of food){ctx.globalAlpha=.9;ctx.shadowBlur=10;ctx.shadowColor=f.c;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI2);ctx.fill()}ctx.shadowBlur=0;ctx.globalAlpha=1;
+for(const s of snakes){if(!s.alive)continue;let baseR=snakeRadius(s),eyeScale=baseR/7.7;for(let i=s.body.length-1;i>=0;i--){let p=s.body[i],r=baseR*(1-i/s.body.length*.18);ctx.fillStyle=s.color;ctx.shadowBlur=i<5?12:0;ctx.shadowColor=s.color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI2);ctx.fill()}ctx.shadowBlur=0;
+ctx.fillStyle='#07131b';ctx.beginPath();ctx.arc(s.x+Math.cos(s.a-.45)4eyeScale-Math.sin(s.a)2eyeScale,s.y+Math.sin(s.a-.45)4eyeScale+Math.cos(s.a)2eyeScale,2eyeScale,0,7);ctx.arc(s.x+Math.cos(s.a+.45)4eyeScale+Math.sin(s.a)2eyeScale,s.y+Math.sin(s.a+.45)4eyeScale-Math.cos(s.a)2eyeScale,2*eyeScale,0,7);ctx.fill();
+}
+ctx.restore();
 }
 function loop(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;if(running&&!paused)update(dt);draw();requestAnimationFrame(loop)}
 function start(){reset();overlay.style.display='none';running=true;paused=false;pauseBtn.textContent='Ⅱ';joyState.x=joyState.y=0;joyState.active=false;joyKnob.style.transform='translate(0,0)'}
@@ -167,6 +163,3 @@ startBtn.addEventListener('click',()=>{if(paused){paused=false;overlay.style.dis
 pauseBtn.addEventListener('click',togglePause);
 reset();running=false;requestAnimationFrame(loop);
 })();
-</script>
-</body>
-</html>
